@@ -135,6 +135,7 @@ class Page
 		<!-- Required meta tags -->
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<?=LocalTime::script()?>
 
 		<!-- Roboto -->
 		<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -466,11 +467,15 @@ class Page
 	 */
 	public function renderFooter()
 	{
+		// Admin pages show and take Central times; player pages the viewer's (LocalTime)
+		$central = strpos((string) SiteVersion::requestRel(), 'admin/') === 0;
+		$zone = $central ? date_default_timezone_get() : LocalTime::name();
+		$abbr = $central ? date('T') : LocalTime::abbr();
 		ob_start();
 		?>
 		<div class="container">
 			<footer class="d-flex flex-wrap justify-content-between align-items-center py-3 my-4">
-				<p class="col mb-0 text-muted">&copy; <?=date("Y")?> Pick55</p>
+				<p class="col mb-0 text-muted">&copy; <?=date("Y")?> Pick55 &middot; <span title="<?=h($zone)?>">Times in <?=h($abbr)?></span></p>
 				<ul class="nav col col-auto justify-content-end flex-column flex-sm-row text-end text-sm-start gap-1">
 					<li class="nav-item"><a class="nav-link px-2 text-muted" href="<?=$this->link()?>">Home</a></li>
 					<li class="nav-item"><a class="nav-link px-2 text-muted" href="<?=$this->redesignLink()?>">Version 2.0</a></li>

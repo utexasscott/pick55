@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../inc/_inc.php';
 
 use Pick55\Auth;
+use Pick55\LocalTime;
 use Pick55\R\Fmt;
 use Pick55\R\Icons;
 use Pick55\R\Shell;
@@ -154,7 +155,7 @@ foreach ($strip as $g) {
 	}
 }
 
-$hour = (int) date('G', $ctx->now);
+$hour = (int) LocalTime::date('G', $ctx->now);
 $greeting = $hour < 5 ? 'Up late' : ($hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening'));
 
 /** "Week 4 · Top 8" */

@@ -162,7 +162,7 @@ ob_start();
 							</td>
 							<?php if ($week->canUserPick($me->id)): ?>
 								<td colspan="6"><?=$week->getName()?></td>
-								<td colspan="6">Picks due <?=DateTimeDisplay::b($week->getFirstGameAt())?></td>
+								<td colspan="6">Picks due <?=DateTimeDisplay::local($week->getFirstGameAt())?></td>
 							<?php elseif ($week->canUserSeeResults($me->id)): ?>
 								<td>
 									<?php if ($rank = $week->getUserRank($me->id)): ?>
@@ -187,7 +187,7 @@ ob_start();
 								<?php endforeach; ?>
 							<?php elseif ($week->getPicksAvailableAt()): ?>
 								<td colspan="6"><?=$week->getName()?></td>
-								<td colspan="6">Picks available <?=DateTimeDisplay::b($week->getPicksAvailableAt())?></td>
+								<td colspan="6">Picks available <?=DateTimeDisplay::local($week->getPicksAvailableAt())?></td>
 							<?php else: ?>
 								<td colspan="10" class="fts-italic">TBD</td>
 							<?php endif; ?>

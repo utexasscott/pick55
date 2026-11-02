@@ -647,7 +647,7 @@ ob_start();
 						<tr data-game-id="<?=$game->id?>" data-correct-option="<?=$game->correct_option?>">
 							<td>
 								<div class="fw-bold"><?=$game->title?></div>
-								<div class="text-muted"><?=DateTimeDisplay::b($game->date . ' ' . $game->time)?></div>
+								<div class="text-muted"><?=DateTimeDisplay::local($game->date . ' ' . $game->time)?></div>
 								<div class="live-score" data-game-id="<?=$game->id?>"><?=$score_line($game)?></div>
 								<?php if ($hidden): ?>
 									<div class="mt-2"><a href="#" class="btn btn-xs btn-outline-secondary" data-toggle-more=".<?=$collapse_class?>" data-text-alt="Show fewer picks">Show all picks (+<?=$hidden?>)</a></div>

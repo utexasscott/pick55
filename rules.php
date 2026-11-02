@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/inc/_inc.php';
 
+use Pick55\LocalTime;
 use Pick55\Page;
 use Pick55\SeasonRules;
 use Pick55\Models\WeekFormatPayout;
@@ -48,7 +49,7 @@ ob_start();
 			<dl class="mb-0">
 				<dt>When does it start?</dt>
 				<?php if ($r['starts_at']): ?>
-					<dd>Picks for week 1 <?=$r['has_started'] ? 'were' : 'are'?> due <?=date('l, F j, Y \a\t g:i A', strtotime($r['starts_at']))?>, when its first game kicks off.<?php if (!$r['has_started']): ?> Payment is due at the same time.<?php endif; ?></dd>
+					<dd>Picks for week 1 <?=$r['has_started'] ? 'were' : 'are'?> due <?=LocalTime::date('l, F j, Y \a\t g:i A', strtotime($r['starts_at']))?>, when its first game kicks off.<?php if (!$r['has_started']): ?> Payment is due at the same time.<?php endif; ?></dd>
 				<?php else: ?>
 					<dd>Picks for week 1 are due when its first game kicks off; the games have not been set yet. Payment is due at the same time.</dd>
 				<?php endif; ?>

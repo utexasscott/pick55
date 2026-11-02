@@ -348,7 +348,7 @@ ob_start();
 								</div>
 								<div class="game-info flex-grow-1">
 									<div class="game-title"><?=$game->title?></div>
-									<div><small class="text-muted">(<?=$game->type?>) <?=DateTimeDisplay::b($game->date . ' ' . $game->time)?></small></div>
+									<div><small class="text-muted">(<?=$game->type?>) <?=DateTimeDisplay::local($game->date . ' ' . $game->time)?></small></div>
 								</div>
 							</div>
 							<div class="game-pick d-flex justify-content-center align-items-stretch text-center p-1 gap-1 pt-0">

@@ -61,7 +61,9 @@ class WeekResults
 	 * game, point k is after every game in slots 1..k (games with the same
 	 * date and time are one slot) with the later slots still undecided. The
 	 * series stops at the last slot whose games, and all earlier games, are
-	 * decided. Cached under the week's fingerprint like get().
+	 * decided. Cached under the week's fingerprint like get(); the cache holds
+	 * each slot's kickoff and the labels are written after it, in the viewer's
+	 * zone (LocalTime).
 	 *
 	 * @param Week $week
 	 * @param array $user_ids  every player in the standing
@@ -79,9 +81,9 @@ class WeekResults
 		$options = self::normalizeOptions(['pool_by_user_id' => $pool_by_user_id]);
 		$fp = self::fingerprint($week, null);
 		$prefix = 'results-' . $week->id . '-';
-		$key = $prefix . $fp . '-timeline-' . md5(json_encode([$user_ids, $options]));
+		$key = $prefix . $fp . '-timeline2-' . md5(json_encode([$user_ids, $options]));
 
-		return Cache::remember($key, $prefix . 'lock', function () use ($week, $user_ids, $options) {
+		$timeline = Cache::remember($key, $prefix . 'lock', function () use ($week, $user_ids, $options) {
 			$q = $week->games()
 				->orderBy('date', 'ASC')
 				->orderBy('time', 'ASC');
@@ -90,7 +92,7 @@ class WeekResults
 				$slot = $game->date . ' ' . $game->time;
 				$slots[$slot][] = ['id' => (int) $game->id, 'decided' => $game->correct_option != '0'];
 			}
-			$labels = ['Start'];
+			$kickoffs = [];
 			$series = [];
 			foreach ($user_ids as $user_id) {
 				$series[$user_id] = [];
@@ -111,7 +113,7 @@ class WeekResults
 						}
 					}
 					$remaining = array_values(array_diff($remaining, array_column($slots[$slot], 'id')));
-					$labels[] = date('D g:i A', strtotime($slot));
+					$kickoffs[] = strtotime($slot);
 				}
 				$opts = $options;
 				$opts['undecided_game_ids'] = $remaining;
@@ -123,11 +125,21 @@ class WeekResults
 				$step++;
 			}
 			return [
-				'labels' => $labels,
+				'kickoffs' => $kickoffs,
 				'series' => $series,
 				'final' => $final,
 			];
 		});
+
+		$labels = ['Start'];
+		foreach ($timeline['kickoffs'] as $ts) {
+			$labels[] = LocalTime::date('D g:i A', $ts);
+		}
+		return [
+			'labels' => $labels,
+			'series' => $timeline['series'],
+			'final' => $timeline['final'],
+		];
 	}
 
 	/**

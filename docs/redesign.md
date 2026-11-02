@@ -219,6 +219,7 @@ Motion: `view-transition` names on `#app-main`; `.enter` keyframes for cards; sc
 - PHP 7.4 syntax only (Apache runs 7.4): no `match`, enums, named arguments, `str_contains`, `?->`, or readonly.
 - Vanilla ES2018 JS in modules registered with `P55.page`; no globals besides `P55`.
 - Money through `Pick55\Snippets\Money` or `Fmt::money`; whole dollars.
+- Times a player reads through `Fmt` (or `Pick55\LocalTime::date()`), which writes the viewer's zone; never `date()`, which is Central. Never cache a formatted time ([local-time.md](local-time.md)).
 - Names through `User::getDisplayName()`; never the email.
 - Every list of players marks the viewer (`.row-me`) and their friends (`.row-friend`).
 - No classic asset (`static/css/global.css`, Bootstrap, jQuery, Font Awesome) is loaded by any `r/` page.

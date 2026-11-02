@@ -4,6 +4,7 @@ namespace Pick55\R;
 
 use Pick55\Alert;
 use Pick55\Auth;
+use Pick55\LocalTime;
 use Pick55\SiteVersion;
 
 /**
@@ -463,6 +464,8 @@ class Shell
 		$authed = Auth::authed();
 		$me = $authed ? Auth::user() : null;
 		$badges = $this->ctx->badges();
+		// Before renderPage(), which clears the alerts the script checks
+		$tz_script = LocalTime::script();
 		$page_html = $this->renderPage();
 		ob_start();
 		?><!doctype html>
@@ -474,6 +477,7 @@ class Shell
 	<meta name="theme-color" content="#f3f5f4">
 	<title><?=h($this->getTitle())?></title>
 	<script>(function(d){d.documentElement.classList.add('js');try{var t=localStorage.getItem('p55-theme');if(t==='light'||t==='dark'){d.documentElement.setAttribute('data-theme',t);}}catch(e){}})(document);</script>
+	<?=$tz_script?>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
@@ -522,7 +526,7 @@ class Shell
 
 	<footer class="site-footer">
 		<div class="site-footer-inner">
-			<span>&copy; <?=date('Y')?> Pick55</span>
+			<span>&copy; <?=date('Y')?> Pick55 &middot; <span title="<?=h(LocalTime::name())?>">Times in <?=h(LocalTime::abbr())?></span></span>
 			<nav class="site-footer-links" aria-label="Footer">
 				<a href="<?=h($this->link('rules.php'))?>">Rules</a>
 				<a href="<?=h($this->classicSwitchLink())?>" data-native data-classic>Classic site</a>

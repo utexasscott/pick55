@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../../inc/_inc.php';
 use Pick55\App;
 use Pick55\Auth;
 use Pick55\DB;
+use Pick55\LocalTime;
 use Pick55\WeekPayouts;
 use Pick55\WeekResults;
 use Pick55\Models\Game;
@@ -895,14 +896,16 @@ ob_start();
 			<?php foreach ($cards as $id => $c): ?>
 				<?php
 				$game = $c['game'];
-				$this_day = $c['bucket'] . ' ' . $game->date;
+				// Grouped by the viewer's calendar day, which a late Central kickoff can cross
+				$kick_ts = strtotime($game->date . ' ' . $game->time);
+				$this_day = $c['bucket'] . ' ' . LocalTime::date('Y-m-d', $kick_ts);
 				if ($this_day !== $day):
 					if ($day !== null) {
 						print '</div>';
 					}
 					$day = $this_day;
 					?>
-					<h3 class="day-head"><?php if (isset($bucket_labels[$c['bucket']])): ?><span class="day-group day-group-<?=(int) $c['bucket']?>"><?=h($bucket_labels[$c['bucket']])?></span> &middot; <?php endif; ?><?=h(date('l, M j', strtotime($game->date)))?></h3>
+					<h3 class="day-head"><?php if (isset($bucket_labels[$c['bucket']])): ?><span class="day-group day-group-<?=(int) $c['bucket']?>"><?=h($bucket_labels[$c['bucket']])?></span> &middot; <?php endif; ?><?=h(LocalTime::date('l, M j', $kick_ts))?></h3>
 					<div class="game-list">
 				<?php endif; ?>
 				<?php

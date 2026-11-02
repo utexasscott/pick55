@@ -2,15 +2,17 @@
 
 namespace Pick55\R;
 
+use Pick55\LocalTime;
 use Pick55\Models\User;
 use Pick55\Snippets\Money;
 
 /**
  * Formatting for the redesign. Every function returns plain text (escape it
- * with h() when it goes into HTML). Times are the app's zone, America/Chicago.
+ * with h() when it goes into HTML). Times are written in the viewer's zone
+ * (Pick55\LocalTime), so nothing these return may go into a shared cache.
  *
- * Datetime arguments accept a 'Y-m-d H:i:s' string, anything strtotime()
- * reads, or a Unix timestamp int.
+ * Datetime arguments accept a 'Y-m-d H:i:s' string (Central, the app's
+ * zone), anything strtotime() reads, or a Unix timestamp int.
  */
 class Fmt
 {
@@ -100,7 +102,7 @@ class Fmt
 	public static function time($datetime)
 	{
 		$ts = self::ts($datetime);
-		return $ts === null ? '' : date('g:i A', $ts);
+		return $ts === null ? '' : LocalTime::date('g:i A', $ts);
 	}
 
 	/**
@@ -130,7 +132,7 @@ class Fmt
 		if ($abs < 7 * 86400) {
 			return (int) round($abs / 86400) . 'd ago';
 		}
-		return date('M j', $ts);
+		return LocalTime::date('M j', $ts);
 	}
 
 	/**
@@ -150,8 +152,9 @@ class Fmt
 			return '';
 		}
 		$now = $now === null ? time() : (int) $now;
-		$days = (int) round((strtotime(date('Y-m-d', $ts)) - strtotime(date('Y-m-d', $now))) / 86400);
-		$clock = date('g:i A', $ts);
+		// Calendar days apart on the viewer's clock (round() absorbs DST days)
+		$days = (int) round((strtotime(LocalTime::date('Y-m-d', $ts)) - strtotime(LocalTime::date('Y-m-d', $now))) / 86400);
+		$clock = LocalTime::date('g:i A', $ts);
 		if ($days === 0) {
 			return 'Today ' . $clock;
 		}
@@ -162,9 +165,9 @@ class Fmt
 			return 'Yesterday ' . $clock;
 		}
 		if (abs($days) <= 6) {
-			return date('D', $ts) . ' ' . $clock;
+			return LocalTime::date('D', $ts) . ' ' . $clock;
 		}
-		return date('D, M j', $ts) . " \u{00B7} " . $clock;
+		return LocalTime::date('D, M j', $ts) . " \u{00B7} " . $clock;
 	}
 
 	/**
@@ -208,12 +211,12 @@ class Fmt
 		if ($ts === null) {
 			return '';
 		}
-		$str = date('l, F j', $ts);
-		if (date('Y', $ts) !== date('Y')) {
-			$str .= ', ' . date('Y', $ts);
+		$str = LocalTime::date('l, F j', $ts);
+		if (LocalTime::date('Y', $ts) !== LocalTime::date('Y')) {
+			$str .= ', ' . LocalTime::date('Y', $ts);
 		}
 		if ($with_time) {
-			$str .= ' at ' . date('g:i A', $ts);
+			$str .= ' at ' . LocalTime::date('g:i A', $ts);
 		}
 		return $str;
 	}
