@@ -31,13 +31,15 @@ They chose the habit. In the NFL the habits outrank size:
 - Sunday night gets the spread.
 - The week's highest total gets an over-under.
 
-All three held in every week from 3 to 8.
+All three held in every week from 3 to 9. In week 9 the week's highest total (Cowboys @ Colts, 51.5) was only 9th on the board and was left out; the owner kept the slate without commenting on that. Read the habit as deciding the bet type of a game already in, not whether a game gets in.
 
-**Interesting lines** (owner, 2026-10-27). A line can earn a game its bet type apart from the game's size:
-- **A surprisingly close spread** makes a game interesting enough for a spread over a slightly bigger game. The owner's example: had #6 Utah @ Cincinnati (-6.5) been an even closer spread, they would have put the spread on it instead of #22 Arizona @ #13 Texas Tech (+3.5). A top-10 team favored by only a little on the road is the kind of game meant.
-- **An unusual total** makes a great over-under. Wisconsin @ Iowa at 36.5 was "a great pick because that total is extremely low for a NCAA game" (college totals usually sit from the mid-40s to around 60). Whether an unusually high total counts the same way is not confirmed.
+**Interesting lines** (owner, 2026-10-27 and 2026-11-02). A line can earn a game its bet type apart from the game's size:
+- **A surprisingly close spread** makes a game interesting enough for a spread over a slightly bigger game. The owner's example: had #6 Utah @ Cincinnati (-6.5) been an even closer spread, they would have put the spread on it instead of #22 Arizona @ #13 Texas Tech (+3.5). A top-10 team favored by only a little on the road is the kind of game meant. In 2026 week 9, #5 UCLA favored by only 5.5 at unranked Minnesota was "very interesting" and would have been "a cool pick" for a spread in a week with fewer good games. That week had well over four spread-worthy games.
+- **The biggest games are not always the best spreads.** A top-10 team favored by 10 at home over a ranked team outside the top 10 is "far less interesting" as a spread, even when both teams rank higher by FPI (owner, 2026-11-02). This qualifies "size beats the line" above. Both games week 6 kept as spreads at 8.5 and 10.5 had the road team favored, and one was a rivalry.
+- **A spread that disagrees with the poll** is worth noting. In week 9, #16 Tennessee was favored by almost a touchdown (-6.5) at home against #8 Kentucky. The owner found that interesting but is "not sure how to value" it and would not change a pick for it. Mention such a game in the reasoning; do not move it on that basis alone.
+- **An unusual total** makes a great over-under. Wisconsin @ Iowa at 36.5 was "a great pick because that total is extremely low for a NCAA game" (college totals usually sit from the mid-40s to around 60), and UCLA @ Minnesota at 39.5 was interesting enough to make that game a virtual tie with a bigger one (2026 week 9). Whether an unusually high total counts the same way is not confirmed.
 
-When choosing between games of similar size, look for these, and name them in the reasoning when they decide a pick.
+When choosing between games of similar size, look for these, and name them in the reasoning when they decide a pick. Spreading the NCAA seven across the day is a fair tiebreak. In week 9 the owner called Oregon @ Ohio State and UCLA @ Minnesota a virtual tie and kept Oregon @ Ohio State because it gave two 11 am and two midday games.
 
 **NCAA "good game" test:** at least one team is AP-ranked **and** the spread is under 14. Ranked-vs-ranked games are the pool's bread and butter; ranked-vs-unranked with a spread of 10–13.5 is the fallback, and the owner passes on those when a better option exists.
 
@@ -135,3 +137,16 @@ Keep it to one table per league, in kickoff order, with an asterisk on the game 
   - **NFL:** the board's top 5 plus SNF and MNF, 3 noon + 2 3 pm. Spreads on Chiefs @ Broncos, Vikings @ Lions, Chargers @ Rams and Eagles @ Commanders (SNF, last on the board). Totals on Ravens @ Bills (No. 2, the week's highest total at 54.5), Colts @ Jaguars (+9.5) and Bears @ Seahawks (MNF, No. 1). Near miss: Falcons @ Buccaneers, a division game at +2.5, 3 points behind Colts @ Jaguars.
   - **Kickoffs:** VegasInsider's UTC kickoffs for the NFL's Sunday and Monday games were an hour late across the DST change (Nov 1). The seven times were set by hand to ESPN's before the insert.
   - **AP poll:** ESPN's rankings API (`https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings`, the `AP Top 25` entry) gave the poll as JSON. Its team objects have `location`, which slugifies directly (Miami → `miami-fl`).
+- 2026 week 9 (`football_weeks.id` 224, offered and approved 2026-11-02, the day before the week opened): the owner took Claude's slate unchanged ("I'm ok with just taking your selection"). The 14 rows (ids 2484–2497) went in with no bets saved. Their comments on the slate are under "Interesting lines" above.
+  - **NCAA:** the strongest board of 2026, with six ranked-vs-ranked games.
+    - Spreads on the top 4: Miami @ Notre Dame (#1 @ #4, +5.5), BYU @ Utah (#7 @ #3, +5.5), Georgia @ Ole Miss (#2 @ #12, -3.5) and Alabama @ LSU (#9 @ #15, +5.5).
+    - Totals on Kentucky @ Tennessee (#8 @ #16, 50.5), Texas @ Missouri (#10 @ #19, 43.5) and Oregon @ Ohio State (FPI 12 @ #11, 46.5).
+    - Near miss: UCLA @ Minnesota (#5, -5.5, total 39.5). The board had it a hair ahead (30.9 vs 30.1); see "Interesting lines".
+    - No double. Indiana and USC were on byes.
+  - **NFL:** the board's top 7. The international game was Bengals @ Falcons in Madrid at 8:30.
+    - Spreads on Packers @ Patriots (No. 3), Broncos @ Panthers, Rams @ Commanders and Buccaneers @ Bears (SNF).
+    - Totals on Bengals @ Falcons (the highest total of the seven, 49.5), Raiders @ 49ers (+10.5, tied 5th with Rams @ Commanders, whose closer line got the spread) and Bills @ Vikings (MNF, No. 1).
+    - Slots: 1 international + 2 noon + 2 3 pm. Near misses: Texans @ Chargers (8th) and Cowboys @ Colts (9th, the week's highest total).
+    - The Steelers and Titans were on byes.
+  - **Kickoffs:** the Monday scrape matched ESPN to the minute for every game, so a scrape taken after the DST change is right.
+  - **Lines:** ESPN's own NFL odds disagreed with the scrape on most games (Raiders @ 49ers total 51.5 vs 48.5; the Thursday Jaguars @ Ravens game was Jaguars -8.5 vs Ravens -3.5). The college odds agreed exactly. Dumping every sportsbook column of the raw VegasInsider HTML showed Consensus in line with DraftKings, FanDuel and Bet365, so ESPN was the outlier. When ESPN and the scrape disagree, check the books before doubting the scrape.
