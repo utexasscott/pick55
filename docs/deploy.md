@@ -16,6 +16,7 @@ Since **2026-10-27**, the droplet built in [droplet-migration.md](droplet-migrat
 | MySQL | 8.4.11, localhost only, databases `pick` and pick9's `golf`. The app logs in as `pick55`, pick9 as `pick9`, and MySQL's `root` through the server's root account (auth_socket, no password). |
 | `inc/_config.php` | `beanstalk:www-data` mode 640, for both sites. |
 | Cron | `beanstalk`'s crontab, installed by [`migrate-unpack.sh`](../scripts/migrate-unpack.sh) `--final`: Pick55's `run.php` at Mon 20:15 and Tue 08:00, and `live-scores.php` every 10 minutes; pick9's `get-raw.php` and `parse-raw.php` every 5 minutes. Logs go to `/home/beanstalk/logs/` and rotate weekly. |
+| Backups | Both databases dumped nightly at 03:30 into `/var/backups/pick55` (root only), copied off by the owner's PC; no DigitalOcean backups. See [backups.md](backups.md). |
 | What `claude` can do | SSH as `claude` (the owner's `pick55` alias); read the trees; read the logs, as a member of `adm` (Apache's under `/var/log/apache2/`; the PHP log is world-readable); use the MySQL account in [database-access.md](database-access.md). No sudo (the setup sudo was removed 2026-10-27). Git commands on the tree need `git -c safe.directory=/home/beanstalk/pick55`, since `beanstalk` owns it. |
 
 ## The rule: commit freely, push on go

@@ -29,6 +29,7 @@ NFL/NCAA football confidence-pick pool. Plain PHP 7.x web app (no framework) usi
 |---|---|
 | How does code reach the droplet? | [docs/deploy.md](docs/deploy.md) |
 | How is production moving to the new droplet (2026)? What was decided? | [docs/droplet-migration.md](docs/droplet-migration.md) |
+| Where are the backups, how are they checked, and how is a database restored? | [docs/backups.md](docs/backups.md) |
 | How does Claude reach the local or production DB? Schema changes? | [docs/database-access.md](docs/database-access.md) |
 | How do game lines get scraped from VegasInsider? | [docs/odds-scraper.md](docs/odds-scraper.md) |
 | How does Claude pick a week's 14 games from the scrape? | `/pick-games` skill: [.claude/skills/pick-games/SKILL.md](.claude/skills/pick-games/SKILL.md) |
@@ -63,7 +64,7 @@ NFL/NCAA football confidence-pick pool. Plain PHP 7.x web app (no framework) usi
 - `.claude/skills/` — project skills, committed; `pick-games` chooses a week's lines from the scrape
 - `.claude/agents/` — project subagents, committed; `ui-designer` designs, builds and browser-checks player-facing UI (mainly `r/`) against [docs/redesign.md](docs/redesign.md), updates that doc, and leaves committing to the main session
 - `static/` — vendored CSS/JS (Bootstrap, Font Awesome, jQuery, Chart.js, stupidtable), `global.css`, `global.js`
-- `scripts/` — droplet-side shell scripts (provisioning, git cutover, deploy); see [docs/deploy.md](docs/deploy.md)
+- `scripts/` — droplet-side shell scripts (provisioning, git cutover, deploy, nightly backup), plus `backup-pull.ps1`, which the owner's PC runs to copy the backups off the droplet; see [docs/deploy.md](docs/deploy.md) and [docs/backups.md](docs/backups.md)
 - `docs/` — project documentation (see above)
 
 ## Conventions

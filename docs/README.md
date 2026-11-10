@@ -21,6 +21,7 @@ Rules:
 | Doc | Shape | Covers |
 |---|---|---|
 | [deploy.md](deploy.md) | VERTICAL (process) | The DigitalOcean droplet, how code reaches it, the push-is-deploy rule |
+| [backups.md](backups.md) | VERTICAL (process) | The nightly dumps on the droplet and their copy on the owner's PC: what is copied and what is not, `backup.sh` and `backup-pull.ps1`, checking, restoring, updating |
 | [database-access.md](database-access.md) | VERTICAL (process) | Local and production MySQL access for Claude, grants, the live-write gate, schema change handling |
 | [odds-scraper.md](odds-scraper.md) | VERTICAL (service) | The VegasInsider line scraper: the `VegasInsider` class and CLIs, page structure, parser rules, team matching, the Games from Scrape admin page, the cron |
 | [results-cache.md](results-cache.md) | VERTICAL (page) | The week results page: what it computes, the fingerprint-keyed cache, the Gray-code enumeration, measurements |

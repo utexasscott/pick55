@@ -157,4 +157,6 @@ A subagent loaded a mysqldump of the local `pick` database (5.7) into a private 
 
 - **Afternoon:** the owner removed Claude's setup sudo, added `claude` to `adm` so it can read the logs, and pointed the `pick55` SSH alias at the new IP. The docs commit (`a8c449d`) was pushed and deployed with the new box's `deploy.sh`. By 15:45 the PHP log had only one new message since the cutover: pick9's `scores/index.php` line 1074 reads `->id` on a missing side pool. PHP 7.4 gave it a notice and the same empty output, so it's harmless.
 
-Still to do: the old droplet stays in maintenance with cron stopped until it's powered off (from 2026-10-28), kept for a week, then snapshotted and destroyed. Week 8's games are created on the new box.
+- **2026-11-05:** the owner had powered the old droplet off. Instead of DigitalOcean backups, the owner chose nightly dumps on the new box copied to their PC ([backups.md](backups.md)).
+
+Still to do: the old droplet is destroyed once the first backup, files included, is on the owner's PC; until then it is the only other copy of pick9's code and the two configs. A snapshot before destroying it is optional.
