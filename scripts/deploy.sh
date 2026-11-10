@@ -2,7 +2,7 @@
 # Deploy the current GitHub main to the droplet. Run as beanstalk (or as root, which
 # re-executes it as beanstalk):
 #
-#   ssh root@143.198.236.171 "bash /home/beanstalk/pick55/scripts/deploy.sh"
+#   ssh root@137.184.150.9 "bash /home/beanstalk/pick55/scripts/deploy.sh"
 #
 # Fast-forward only: if main was force-pushed or the tree was edited in place, this stops
 # and says so rather than guessing. composer runs only when composer.lock changed.
