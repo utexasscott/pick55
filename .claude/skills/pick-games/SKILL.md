@@ -77,6 +77,12 @@ Everything below is PowerShell with absolute paths (CLAUDE.md). Nothing writes t
 
 4. **Get the AP Top 25.** Fetch `https://www.ncaa.com/rankings/football/fbs/associated-press` (WebFetch works on it; apnews.com is blocked) and write a JSON object of VegasInsider slug → rank to `C:\Users\utexa\AppData\Local\Temp\pick55-rankings.json`, for example `{"texas": 1, "georgia": 2, ...}`. Slugs are the `away_team`/`home_team` values in the scrape JSON: lowercase, spaces to hyphens, punctuation dropped. Ones that are not obvious: Southern Cal → `usc`, Miami (FL) → `miami-fl`, Texas A&M → `texas-am`, Ole Miss → `ole-miss`, Mississippi State → `mississippi-state`, NC State → `nc-state`, Pitt → `pittsburgh`, Hawaii → `hawaii`. Confirm every slug you write appears in the scrape (grep the JSON) so a typo does not silently unrank a team. A ranked team missing from the scrape is usually on a bye or playing an FCS team with no line; ESPN's schedule page (`https://www.espn.com/college-football/schedule/_/week/N/year/YYYY/seasontype/2`) settles which. The `football_teams.ranking` column is a 2013-era leftover; ignore it. On 2026-09-29 ncaa.com came back empty to WebFetch twice; `https://www.espn.com/college-football/rankings` and `https://www.cbssports.com/college-football/rankings/ap/` both worked and agreed. Their "previous" column reads as movement, not last week's rank; only the rank matters here.
 
+   **When the new AP poll is not out yet** (Monday 2026-11-16 at 11:00, the AP poll of Nov 15 was in no reachable source; ncaa.com and CBS still showed the Nov 8 poll):
+   - ESPN's site rankings API (`/apis/site/v2/sports/football/college-football/rankings`) then returns only the Coaches poll. Its `availableRankings` shows the AP poll a week behind the Coaches poll.
+   - Use the Coaches poll from that API (the entry with `type` `usa`). It is through the same Saturday's games.
+   - Check whether last week's AP poll would change any pick's eligibility, and tell the owner which poll the ranks came from.
+   - Once the committee's rankings are out, the ranks on ESPN's scoreboard API (`curatedRank`) are the CFP committee's, not AP. They are dated the Tuesday before, so do not read them as this week's poll.
+
 5. **Get ESPN FPI for both leagues.** Fetch `https://www.espn.com/nfl/fpi` (all 32 teams) and `https://www.espn.com/college-football/fpi` (the top 40 is enough) and write `C:\Users\utexa\AppData\Local\Temp\pick55-fpi.json` as `{"NFL": {"49ers": 1, "bills": 2, ...}, "NCAA": {"ohio-state": 1, "texas": 2, ...}}`, FPI **rank** per VegasInsider slug. NFL slugs are the nickname in lowercase (`49ers`, `commanders`, `chiefs`); NCAA slugs as in step 4. Both pages fetched fine on 2026-09-25 (NFL updated daily, college weekly). WebFetch's summary of these tables can swap rows (2026-09-29: two runs disagreed on the Dolphins and Buccaneers at 30 and 32), so take exact ranks from ESPN's JSON API, which lists teams in FPI order with `team.nickname`:
 
    ```powershell
@@ -166,3 +172,19 @@ Keep it to one table per league, in kickoff order, with an asterisk on the game 
     - On Patriots @ Lions the Consensus spread was Patriots -1.5. Every other source favored the Lions: the opening line, Bet365, BetMGM, FanDuel and Caesars by 1 to 1.5, and ESPN by 2.5.
     - Consensus matched the DraftKings column on every NFL row, so this time the scrape was the outlier. The SQL was corrected by hand to Lions -1.5 (`value` 1.5) before the slate was offered.
     - The Chargers @ Ravens total had moved from 48.5 at the open to 37.5–39.5; Caesars' 47.5 looked stale.
+- 2026 week 11 (`football_weeks.id` 222, offered 2026-11-16 at 12:00, go at 12:14, the day before the week opened): the owner took Claude's slate unchanged ("go"). The 14 rows (ids 2512–2525) went in with the week still at 0 games.
+  - **Ranks:** the Nov 15 AP poll was not published in any reachable source, so the ranks came from the Coaches poll through Nov 14 (see step 4). Last week's AP poll would have let the same seven games in.
+  - **NCAA:** a thin board, with one ranked-vs-ranked game.
+    - Spreads on LSU @ Tennessee (#23 @ #9, LSU -1.5, No. 1), UCLA @ Michigan (#4, -3.5, a top-5 team favored by little on the road), Indiana @ Washington (#5, -7.5) and Ohio State @ Nebraska (#17 but FPI 5 @ FPI 18, -3.5).
+    - Totals on Utah @ TCU (#2, -7.5, a 20:00 kickoff), BYU @ Kansas (#12) and Kentucky @ Missouri (#18, Missouri -5.5, a line that disagrees with the poll).
+    - The board had Utah @ TCU 3rd and Ohio State @ Nebraska 6th. Claude swapped their bet types because a top-5 team at an unranked Big 12 team read small in weeks 7 and 8 and Ohio State @ Nebraska was the week's second-biggest game by FPI. The owner accepted it without comment.
+    - The board's top 7 had no evening game, so Kentucky @ Missouri (6:30) came in. Of the two 2:30 games it could replace, Texas Tech @ Baylor (#11, -3.5, 5th) lost to BYU @ Kansas (#12, -5.5, 7th) as a virtual tie, because BYU @ Kansas gave two 11 am games: 2 at 11 am, 3 at 2:30, 1 at 6:30, 1 late.
+    - UCLA @ Michigan's 38.5 total was also unusually low. It was offered as a double in place of BYU @ Kansas, and the owner did not take it.
+    - No double: 11 games passed without the fallback tier. Alabama (Chattanooga) and Ole Miss (Wofford) had no line.
+  - **NFL:** the board's top 5 plus SNF and MNF. 3 noon + 2 3 pm, with no international game.
+    - Spreads on Buccaneers @ Lions (No. 3), Saints @ Bears (No. 5, -9.5, kept over the closer Jets @ Chargers by size), Jaguars @ Giants (No. 4) and Vikings @ 49ers (SNF, No. 1).
+    - Totals on Steelers @ Eagles (tied 7th with Ravens @ Panthers; 38.5, the lowest total on the board), Jets @ Chargers (No. 6) and Bengals @ Commanders (MNF, No. 2, whose 51.5 was also the week's highest total, so both habits fell on one game).
+    - Six teams were on byes: Rams, Seahawks, Packers, Browns, Falcons, Patriots.
+  - **Kickoffs and lines:** all 14 kickoffs matched ESPN to the minute, and the college lines matched within half a point.
+    - ESPN's NFL lines (labeled DraftKings) disagreed with the scrape again, most on Buccaneers @ Lions (Lions -6 against -3.5). Every book column on VegasInsider had the scrape's numbers, so ESPN was the outlier, as in week 9.
+    - Integer Consensus lines (Jaguars -6) come out of the parser as the next half point away from zero (-6.5).
