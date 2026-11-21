@@ -42,10 +42,19 @@ Players seeded in the regular season get guaranteed-correct picks in the Knock-O
 
 | Seasons | 1st | 2nd–3rd | 4th–5th | 6th–7th | then | then |
 |---|---|---|---|---|---|---|
-| 2021–2024 | < 11 (all) | < 9 | < 8 | < 7 | 8th–9th < 6 | 10th–12th < 5 |
+| 2021–2024, 2026 | < 11 (all) | < 9 | < 8 | < 7 | 8th–9th < 6 | 10th–12th < 5 |
 | 2025 | < 11 (all) | < 9 | < 8 | < 7 | 8th–10th < 6 | 11th–20th < 5 |
 
 Seasons before 2021 have no rows, so their pages have no grid. The active season's rows are created only when its regular season ends, so until then it shows the latest earlier season's grid with a note saying so. The grid's columns are the week's slots: every 0-point game, then 1–10; N guarantees all the 0-point games and 1 .. N−1.
+
+**A second copy of the grid.** The standings pages' "Playoff Freebies" column does not read these rows: it is `SeasonStandings::FREE_POINTS_BY_RANK` (classic `season/standings.php` has the same table), a fixed top-12 list of the points each place's freebies are worth (55, 36, 36, 28, 28, 21, 21, 15, 15, 10, 10, 10). In 2026 the two disagreed: the rules page borrowed 2025's 20-place grid while the standings column and the commissioner's email (2026-11-20) said top 12. The owner ruled for 12 (2026-11-21), and once 2026's own rows existed the rules page said 12 too. If a season's grid ever differs from the top-12 table, that constant has to change with it.
+
+### Each season: setting the freebies
+
+1. **When week 10's last game is decided, before the knock-out week's picks open:** insert one `football_guaranteed_points` row per seeded player for the knock-out week (`user_id`, `week_id`, `multipliers_less_than`). Use the grid the players were told, and places from the season standings: points, then number right, then user id. The pick pages read these rows to mark each seeded player's guaranteed slots, and the rules page then shows this season's grid instead of a borrowed one. Write the rows as SQL; no admin page creates them. `er_users` is off limits to Claude, so the owner matches user ids to names from the standings page.
+2. **After the knock-out week's first kickoff,** when picks are locked: press "Set Guaranteed Points" on the admin week page (`Week::setGuaranteedPoints()`). It sets option `'3'` on every pick of a seeded player worth less than their `multipliers_less_than`. The results and standings caches see the changed picks through their fingerprints.
+
+2026 (week 11, id 222): the rows went in late, at about 2 pm on 2026-11-21, after the 11:00 kickoff, so the pick pages never marked the guaranteed slots. That changed nothing about scoring: no game had been decided, and step 2 goes by each pick's value. The 12 rows and 122 converted picks were applied by SQL in one sitting, step 2 as the UPDATE equivalent of the button.
 
 ## Admin
 
