@@ -144,6 +144,8 @@ $unknown_game_ids = $results['unknown_game_ids'];
 $num_unknowns = $results['num_unknowns'];
 $num_predictions = $results['num_predictions'];
 $show_auto_column = $results['show_auto_column'];
+// The knock-out week shows only the chance of advancing (owner, 2026-11-21).
+$num_advancing = isset($results['num_advancing']) ? (int) $results['num_advancing'] : 0;
 $games = [];
 $last_game_at = null;
 foreach (Game::hydrate($results['games']) as $game) {
@@ -446,7 +448,9 @@ ob_start();
 						<th data-sort="string">Player</th>
 						<th data-sort="int" data-sort-default="desc">Pts</th>
 						<th data-sort="int" data-sort-default="desc">&check;</th>
-						<?php if ($show_probabilities): ?>
+						<?php if ($show_probabilities && $num_advancing): ?>
+							<th class="text-end" data-sort="float" data-sort-default="desc" title="Chance of finishing in the top <?=$num_advancing?> and advancing">Adv %</th>
+						<?php elseif ($show_probabilities): ?>
 							<?php if ($num_winners == 1 || (sizeof($pools) > 1 && !$selected_pool_id)): ?>
 								<th class="text-end" data-sort="float" data-sort-default="desc">1st</th>
 							<?php else: ?>
@@ -488,7 +492,12 @@ ob_start();
 							<td class="text-start fw-bold text-nowrap"><?=$users[$user_id]->getDisplayName()?></td>
 							<td><?=$stats['points']?></td>
 							<td><?=$stats['right']?></td>
-							<?php if ($show_probabilities): ?>
+							<?php if ($show_probabilities && $num_advancing): ?>
+								<?php $val = round($stats['prediction_advance_pct'], 1); ?>
+								<td class="text-end col_advpct" data-sort-value="<?=$val?>">
+									<?php if ($val > 0) printf("%01.1f", $val); ?>
+								</td>
+							<?php elseif ($show_probabilities): ?>
 								<?php if ($num_winners == 1 || (sizeof($pools) > 1 && !$selected_pool_id)) : ?>
 									<?php $val = round($stats['prediction_ranks_pct']['r1'], 1); ?>
 									<td class="text-end col_winpct2" data-sort-value="<?=$val?>">

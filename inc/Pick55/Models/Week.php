@@ -172,6 +172,18 @@ class Week extends BaseModel
 	}
 
 	/**
+	 * How many players advance from this week: the format's `advance` on a
+	 * playoff format (the knock-out week), 0 for every other week.
+	 *
+	 * @return int
+	 */
+	public function getNumAdvancing()
+	{
+		$format = $this->getFormat();
+		return $format && $format->is_playoffs && $format->advance ? (int) $format->advance : 0;
+	}
+
+	/**
 	 * Creates or removes this week's football_pools rows so there are
 	 * exactly $num of them (default: what the format calls for), keeping
 	 * existing pools, their names and their players.

@@ -450,8 +450,16 @@ $pct = function ($value) {
 	return round((float) $value, 1);
 };
 $prob_cols = [];
+// The knock-out week pays nothing: the one chance that matters is a top-N
+// finish, so it replaces 1st % (owner, 2026-11-21).
+$num_advancing = isset($results['num_advancing']) ? (int) $results['num_advancing'] : 0;
 if ($show_probabilities) {
-	if ($num_winners == 1 || (sizeof($pools) > 1 && !$selected_pool_id)) {
+	if ($num_advancing) {
+		$prob_cols[] = ['Adv %', 'Chance of finishing in the top ' . $num_advancing . ' and advancing, over every outcome of the undecided games', function ($s) use ($pct) {
+			return $pct($s['prediction_advance_pct']);
+		}];
+	}
+	elseif ($num_winners == 1 || (sizeof($pools) > 1 && !$selected_pool_id)) {
 		$prob_cols[] = ['1st %', 'Chance of finishing 1st over every outcome of the undecided games', function ($s) use ($pct) {
 			return $pct($s['prediction_ranks_pct']['r1']);
 		}];
@@ -473,7 +481,7 @@ if ($show_probabilities) {
 			return $pct(array_sum($s['prediction_ranks_pct']));
 		}];
 	}
-	if ($threshold) {
+	if ($threshold && !$num_advancing) {
 		$prob_cols[] = ["\u{2265}" . $threshold . ' %', 'Chance of scoring at least ' . $threshold, function ($s) use ($pct) {
 			return $pct($s['prediction_gte_threshold_pct']);
 		}];

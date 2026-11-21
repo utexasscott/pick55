@@ -169,9 +169,9 @@ class WeekResults
 	/**
 	 * A short hash of every stored value that can change the results: the
 	 * week's games (score, teams, kickoff), every bet on those games, and the
-	 * week's format (its id, the selected pool number, and the format's payout
-	 * rows, which decide the paying places and point threshold). Three cheap
-	 * aggregate queries.
+	 * week's format (its id, the selected pool number, the number advancing,
+	 * and the format's payout rows, which decide the paying places and point
+	 * threshold). Three cheap aggregate queries.
 	 *
 	 * @param Week $week
 	 * @param int|null $pool_num
@@ -206,9 +206,10 @@ class WeekResults
 			")
 			->first();
 		return substr(md5(json_encode([
-			'v3',
+			'v4',
 			$format_id,
 			$pool_num === null ? null : (int) $pool_num,
+			(int) $week->getNumAdvancing(),
 			(int) $payouts->n, (string) $payouts->x, (string) $payouts->s,
 			(int) $games->n, (string) $games->x, (string) $games->s,
 			(int) $bets->n, (string) $bets->x, (string) $bets->s,
@@ -235,18 +236,25 @@ class WeekResults
 	 *   'unknown_game_ids' => list, 'num_unknowns' => int, 'num_predictions' => int,
 	 *   'show_auto_column' => bool,
 	 *   'has_payouts' => bool  whether the format pays anything in this view,
+	 *   'num_advancing' => int  top N of the overall standing that advance
+	 *       (the knock-out week, overall view only), else 0,
 	 * ]
 	 * Each stats entry carries 'payout' (what the week pays the player if it
 	 * ended with the current standing) and 'expected_payout' (the mean payout
 	 * over every outcome of the undecided games). Both are computed only for
 	 * the overall view (pool_num null); a pool view reads them from the
-	 * overall results.
+	 * overall results. When num_advancing is set, each entry also carries
+	 * 'prediction_advance_pct': the share of outcomes in which the player
+	 * finishes within the top num_advancing (a tie group starting inside it
+	 * counts as in, as for paying places).
 	 */
 	public static function compute(Week $week, array $focus_user_ids, array $what_ifs_by_game_id = [], $pool_num = null, array $options = [])
 	{
 		$options = self::normalizeOptions($options);
 		$num_winners = (int) $week->getNumWinners($pool_num);
 		$threshold = (int) $week->getMinScoreThreshold($pool_num);
+		// Advancing is decided on the whole standing, so only the overall view counts it.
+		$num_advancing = $pool_num === null ? (int) $week->getNumAdvancing() : 0;
 		$pretend_undecided = array_flip($options['undecided_game_ids']);
 
 		// Payout tables, overall view only.
@@ -277,6 +285,8 @@ class WeekResults
 			'prediction_gte_threshold_pct' => 0,
 			'either_threshold' => 0,
 			'either_threshold_pct' => 0,
+			'prediction_advance' => 0,
+			'prediction_advance_pct' => 0,
 			'payout' => 0,
 			'expected_payout' => 0,
 		];
@@ -399,7 +409,7 @@ class WeekResults
 		$num_predictions = 0;
 		if (sizeof($unknown_game_ids)) {
 			$num_predictions = pow(2, sizeof($unknown_game_ids));
-			self::enumeratePredictions($stats_by_user_id, $bets_by_game_id, $unknown_game_ids, $num_winners, $threshold, $tables, $pool_of);
+			self::enumeratePredictions($stats_by_user_id, $bets_by_game_id, $unknown_game_ids, $num_winners, $threshold, $tables, $pool_of, $num_advancing);
 			foreach ($stats_by_user_id as $u_user_id => $stats) {
 				if ($tables) {
 					$stats_by_user_id[$u_user_id]['expected_payout'] = round($stats['expected_payout'] / $num_predictions, 2);
@@ -414,6 +424,9 @@ class WeekResults
 					$tmp_num = $stats['either_threshold'];
 					$stats_by_user_id[$u_user_id]['either_threshold_pct'] = round($tmp_num / $num_predictions * 100, 3);
 				}
+				if ($num_advancing) {
+					$stats_by_user_id[$u_user_id]['prediction_advance_pct'] = round($stats['prediction_advance'] / $num_predictions * 100, 3);
+				}
 			}
 		}
 
@@ -426,6 +439,7 @@ class WeekResults
 			'num_predictions' => $num_predictions,
 			'show_auto_column' => $show_auto_column,
 			'has_payouts' => (bool) $tables,
+			'num_advancing' => $num_advancing,
 		];
 	}
 
@@ -446,9 +460,10 @@ class WeekResults
 	 * precomputed delta. Rank ties are exact ties on (points, right, bit_mult),
 	 * which is what the float sort_score comparison expresses.
 	 *
-	 * Fills prediction_ranks, prediction_gte_threshold and either_threshold,
-	 * and, when payout tables are given, sums each player's payout over every
-	 * outcome into expected_payout (the caller divides by the outcome count).
+	 * Fills prediction_ranks, prediction_gte_threshold, either_threshold and
+	 * (when $num_advancing) prediction_advance, and, when payout tables are
+	 * given, sums each player's payout over every outcome into
+	 * expected_payout (the caller divides by the outcome count).
 	 *
 	 * @param array $stats_by_user_id  by reference
 	 * @param array $bets_by_game_id
@@ -457,8 +472,9 @@ class WeekResults
 	 * @param int $threshold
 	 * @param array|null $tables  WeekPayouts::tables(), or null for no payouts
 	 * @param array $pool_of  'u<id>' => pool_num
+	 * @param int $num_advancing  top N that advance, 0 for none
 	 */
-	private static function enumeratePredictions(array &$stats_by_user_id, array $bets_by_game_id, array $unknown_game_ids, $num_winners, $threshold, ?array $tables = null, array $pool_of = [])
+	private static function enumeratePredictions(array &$stats_by_user_id, array $bets_by_game_id, array $unknown_game_ids, $num_winners, $threshold, ?array $tables = null, array $pool_of = [], $num_advancing = 0)
 	{
 		$u_keys = array_keys($stats_by_user_id);
 		$num_users = sizeof($u_keys);
@@ -506,6 +522,7 @@ class WeekResults
 		$ranks = array_fill(0, $num_users, array_fill(1, max(1, $winners), 0));
 		$gte = array_fill(0, $num_users, 0);
 		$either = array_fill(0, $num_users, 0);
+		$advance = array_fill(0, $num_users, 0);
 		$expected = array_fill(0, $num_users, 0);
 
 		for ($state = 0; $state < $num_states; $state++) {
@@ -556,6 +573,9 @@ class WeekResults
 				if ($in_top) {
 					$ranks[$i][$group_rank]++;
 				}
+				if ($group_rank <= $num_advancing) {
+					$advance[$i]++;
+				}
 			}
 			if ($tables) {
 				foreach (WeekPayouts::assignAll($order, $tables, $pool_of_index) as $i => $amount) {
@@ -572,6 +592,7 @@ class WeekResults
 			}
 			$stats_by_user_id[$u_user_id]['prediction_gte_threshold'] = $gte[$i];
 			$stats_by_user_id[$u_user_id]['either_threshold'] = $either[$i];
+			$stats_by_user_id[$u_user_id]['prediction_advance'] = $advance[$i];
 			$stats_by_user_id[$u_user_id]['expected_payout'] = $expected[$i];
 		}
 	}

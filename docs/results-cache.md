@@ -33,7 +33,7 @@ The owner's requirement (2026-09-12) was "run the queries once each time a score
 
 - `football_games` for the week: count plus `BIT_XOR` and `SUM` of `CRC32(id | correct_option | date | time | title | option_1 | option_2)`;
 - `football_bets` on those games: count plus `BIT_XOR` and `SUM` of `CRC32(id | user_id | option | multiplier)`;
-- the week's format: `football_weeks.football_week_format_id`, the `$pool_num` being viewed, and the format's `football_week_format_payouts` rows (count plus `BIT_XOR` and `SUM` of `CRC32(id | place_type | pool_num | min_place | max_place | min_points | payout | total_payout)`), which decide the paying places and point threshold. A `'v3'` version tag is hashed in too (v3 since 2026-09-25, when payouts joined the stats), so changing what the fingerprint covers or what compute() returns invalidates every older entry.
+- the week's format: `football_weeks.football_week_format_id`, the `$pool_num` being viewed, the number advancing (`Week::getNumAdvancing()`, the format's `advance` on a playoff format), and the format's `football_week_format_payouts` rows (count plus `BIT_XOR` and `SUM` of `CRC32(id | place_type | pool_num | min_place | max_place | min_points | payout | total_payout)`), which decide the paying places and point threshold. A version tag is hashed in too (`'v3'` from 2026-09-25, when payouts joined the stats; `'v4'` from 2026-11-21, when the advancing chance did), so changing what the fingerprint covers or what compute() returns invalidates every older entry.
 
 Three aggregate queries, all index-driven, run on every request. Any score update, pick change, format reassignment or payout edit yields a different fingerprint, so the next request misses, recomputes, stores under the new key, and sweeps this week's entries built from older fingerprints. Nothing else in the app knows the cache exists.
 
@@ -42,6 +42,14 @@ Key format: `results-<week_id>-<fingerprint16>-<variant md5>`, where the variant
 A per-week file lock (`results-<week_id>-lock.lock`, through `Cache::withLock()`) makes concurrent misses wait for one computation instead of all computing at once.
 
 Since 2026-09-26 both results pages call `Week::randomizeRemainingPicks()` before `WeekResults::get()` ([auto-picks.md](auto-picks.md)): the first request after the first kickoff fills every missing pick, and the changed bets give that same request a new fingerprint, so the first entry ever computed for a live week is already of complete picks.
+
+## Adv %: the knock-out week (2026-11-21)
+
+The knock-out week (the Semifinals) pays nothing; what matters is finishing in the top `advance` of its format, who go on to the Winners Pool. The owner asked for an "Adv %" column there and no "1st %" (2026-11-21). The format has no payout rows, so `getNumWinners()` is 1 and the page used to show only 1st %.
+
+- `compute()` sets `num_advancing` to `Week::getNumAdvancing()` in the overall view (0 in a pool view, since advancing is decided on the whole standing). The Gray-code enumeration counts, per player, the outcomes in which their tie group starts within the top `num_advancing`, the same tie rule as the paying places, giving `prediction_advance_pct`. Guaranteed picks (option `'3'`) count as right in every outcome, so a player whose freebies cover every game shows 100%.
+- Both results pages show "Adv %" as the only probability column when `num_advancing` is set (classic `season/week/results.php`; `r/season/week/results.php`, where it is also the me-dock's figure). Every other week is unchanged.
+- Checked 2026-11-21 against production's week 222 picks copied into the local database (50 players, all 14 games undecided, 16,384 outcomes): `prediction_advance_pct` equals a separate brute-force count for every player, with `advance` at 20 and at 25. The sums come to 2,003.6% and 2,502.8%, a little over N × 100% because of exact ties at the cutoff. One overall computation took 0.1 s. Both pages rendered locally (the classic one under PHP 7.4) with "Adv %" and no 1st column.
 
 ## Money: payouts, expected winnings, the timeline (2026-09-25)
 
