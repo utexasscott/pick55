@@ -50,6 +50,38 @@ The results cache (see [results-cache.md](results-cache.md)) fingerprints the fo
 
 Weeks are still created by hand in the database (there is no create-week page); the admin week page (`admin/weeks/week/index.php`) then assigns the format.
 
+## Money Round pools
+
+*Since 2026-11-25* (owner: "create the pools and set the players as soon as the semifinals week is over"). `Pick55\MoneyRoundPools` fills the Finals' two pools from the Semifinals' final standing, so nobody types them in.
+
+- **Which weeks.** The knock-out week is the playoff week whose format has `advance` (`Season::getKnockoutWeek()`). Its Money Round is the next playoff week of the season (`MoneyRoundPools::moneyRoundWeek()`), and only if that week's format has exactly two pools.
+- **Who goes where.** Pool 1 is named "Finalists" and pool 2 "Consolation"; a pool already renamed from the default "Pool #N" keeps its name. Pool 1 gets every season player whose competition rank in the knock-out week's overall standing is within `advance`. Pool 2 gets everyone else. The order is `WeekResults`': points, then number correct, then the highest-value correct picks. That matches the rules page's weekly tiebreakers, which also apply to each playoff round.
+- **Ties.** Players are compared through the exact integer `WeekResults::key()`, as the payouts and Adv % are. An exact tie straddling the cut sends the whole tie group to pool 1, the same rule Adv % counts. The stats' own `rank` is not used: it compares a float `sort_score` that can differ in the last digits for identical picks. In the 2026 Semifinals it shows users 998 and 19, an exact tie for 1st, as 1st and 2nd.
+- **When.** `MoneyRoundPools::sync($week)` runs:
+  - from `scrape/live-scores.php` right after it sets a result in that week, so normally within 10 minutes of the last Semifinals game ending;
+  - from both results pages (classic and `r/`) whenever a complete week is viewed, which covers a last result set by hand.
+- **When it does nothing.** It acts only when all of these hold:
+  - every knock-out game is decided;
+  - the knock-out week's last kickoff is within `WINDOW_DAYS` (14);
+  - the Money Round has not kicked off;
+  - no player is in any Money Round pool yet.
+
+  So a hand edit is never overwritten and a past season is never touched. A per-week file lock stops two simultaneous requests from filling twice. It never throws; a failure goes to the PHP error log and the page renders anyway.
+- **By hand.** On the Money Round week, the admin pools page (`admin/weeks/week/pools.php?id=N`) shows a "Money Round" card. Once the knock-out week is decided it has a "Refill from week N's standing" button, which clears every player's pool for the week and runs `MoneyRoundPools::fill()`. "Auto Distribute Players" on the same page groups players by friendship and is not meant for the Money Round.
+- **2026.** The Finals pools (week 221) were set by hand-run SQL on 2026-11-25, before this existed: top 25 of week 222 to "Finalists". The automatic fill, run against a local copy of production's weeks 221–222, gave the same 50 placements.
+
+Verified locally 2026-11-25 against production's week 221/222 games, picks and season players. Each of these filled the pools 25 + 25, identical to production:
+- `sync()` from a CLI harness;
+- rendering the classic and `r/` results pages of week 222 with the pools cleared;
+- `live-scores.php --week=222` with the Monday game reset to undecided (it re-set the result, then filled the pools).
+
+Also checked:
+- a second `sync()` did nothing;
+- the 2025 Semifinals (week 219) was left alone;
+- with `advance` set to 1, the exact tie for 1st put both players in pool 1;
+- a renamed pool 2 kept its name;
+- the admin page's refill restored a player moved by hand.
+
 ## How the historical formats were seeded (2026-09-25)
 
 Before this change `football_week_formats` held six owner-made rows for 2018 and `football_week_format_id` was set on 80 weeks, but only the ten 2018 values were right; the rest cycled 1–6 as placeholders. The truth for each week was its legacy columns plus its description, and what was actually paid was in `football_week_winners`.

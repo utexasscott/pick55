@@ -8,7 +8,9 @@
  * the normal outcome all week. Otherwise it fetches each needed scoreboard
  * once, writes football_game_scores for every open game, and sets
  * football_games.correct_option for a game that has completed while its
- * result is still '0' (never overwriting a set result).
+ * result is still '0' (never overwriting a set result). When a result it
+ * sets finishes the knock-out week, it fills the Money Round's pools
+ * (Pick55\MoneyRoundPools).
  *
  *   php scrape/live-scores.php                   normal cron run
  *   php scrape/live-scores.php --check           print the open games and the boards it would fetch; fetch nothing
@@ -24,9 +26,11 @@ require_once __DIR__ . '/../inc/_inc.php';
 
 use Pick55\DB;
 use Pick55\Espn;
+use Pick55\MoneyRoundPools;
 use Pick55\Models\EspnTeam;
 use Pick55\Models\Game;
 use Pick55\Models\GameScore;
+use Pick55\Models\Week;
 
 const OPEN_WINDOW_HOURS = 8;
 
@@ -161,6 +165,7 @@ $unmatched_logged = [];
 $n_matched = 0;
 $n_agree = 0;
 $n_decided = 0;
+$decided_week_ids = [];
 foreach ($games as $game) {
 	$label = "#" . $game->id . " " . $game->title . " (" . $game->bet_type . " " . $game->value . ", " . $game->date . " " . substr((string) $game->time, 0, 5) . ")";
 
@@ -288,6 +293,7 @@ foreach ($games as $game) {
 				$score->result_set_at = $now_sql;
 				$score->save();
 				$n_decided++;
+				$decided_week_ids[(int) $game->football_week_id] = true;
 				Espn::log($label . ": set correct_option=" . $derived_text . " on " . $score_text);
 			}
 			elseif ($game->correct_option != $derived) {
@@ -309,5 +315,15 @@ foreach ($games as $game) {
 if ($mode == 'week') {
 	Espn::log("week #" . $week_id . ": " . sizeof($games) . " games, " . $n_matched . " matched, "
 		. sizeof($unmatched_logged) . " unmatched, " . $n_agree . " stored results agree" . ($dry_run ? " (dry run, nothing written)" : ", " . $n_decided . " results set"));
+}
+
+// A result that finished the knock-out week fills the Money Round's pools
+// (docs/week-formats.md, "Money Round pools"); a no-op for any other week.
+foreach (array_keys($decided_week_ids) as $decided_week_id) {
+	$decided_week = Week::find($decided_week_id);
+	$pools_filled = $decided_week ? MoneyRoundPools::sync($decided_week) : null;
+	if ($pools_filled) {
+		Espn::log($pools_filled);
+	}
 }
 exit($exit);

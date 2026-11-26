@@ -94,6 +94,8 @@ An **open** game is a `football_games` row whose Central kickoff (`date` + `time
 
 Setting a result: when an event is `post` + completed and the derived option is not null, the cron sets `football_games.correct_option` **only if it is still `'0'`** (an `UPDATE … WHERE correct_option = '0'`) and stamps `result_set_at`. A stored non-zero value that differs from the derived one is logged (`stored correct_option=1 differs from derived 2 …; not overwriting`) and left alone, so a hand-set result always wins.
 
+After the games, for every week in which this run set a result, the cron calls `MoneyRoundPools::sync()` (since 2026-11-25). When that result finished the knock-out week, the Finals pools are filled and one line is logged (`week #221 pools filled from week #222's standing (top 25): Finalists 25, Consolation 25`); for every other week it does nothing. See [week-formats.md](week-formats.md), "Money Round pools".
+
 The results page cache ([results-cache.md](results-cache.md)) is keyed by a fingerprint that includes `correct_option`, so a result set here invalidates it with no hook. Scores are not in the fingerprint and do not need to be: the page reads `football_game_scores` outside the cache.
 
 The 2026-09-25 local dry run of week 230 also showed the unmatched path: local game #2412 "Philadelphia Eagles @ Chicago Bears" dated Thursday 2026-09-24 19:15 has no ESPN counterpart (ESPN's 9/24 board holds only Falcons at Packers, its 9/25 board is empty), so it logs `UNMATCHED … closest: Atlanta Falcons at Green Bay Packers (19:15)`. That row needs the owner's eye; the code did the right thing.

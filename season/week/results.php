@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../inc/_inc.php';
 
 use Pick55\App;
 use Pick55\Auth;
+use Pick55\MoneyRoundPools;
 use Pick55\Page;
 use Pick55\WeekPayouts;
 use Pick55\WeekResults;
@@ -227,6 +228,11 @@ if ($week_complete && $has_payouts) {
 	if (WeekPayouts::syncWinners($week, $payout_by_user_id, $last_game_at)) {
 		$week->unsetRelation('weekWinners');
 	}
+}
+// A finished knock-out week fills the Money Round's pools (docs/week-formats.md,
+// "Money Round pools"); a no-op on every other week and once they are filled.
+if ($week_complete && ($pools_filled = MoneyRoundPools::sync($week))) {
+	error_log('pick55: ' . $pools_filled);
 }
 $winnings_by_user_id = [];
 foreach ($week->weekWinners as $week_winner) {

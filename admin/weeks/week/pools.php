@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../../inc/_inc.php';
 use Pick55\DB;
 use Pick55\Alert;
 use Pick55\Auth;
+use Pick55\MoneyRoundPools;
 use Pick55\Page;
 use Pick55\Models\PoolsUsersLink;
 use Pick55\Models\UserFriendLink;
@@ -29,6 +30,13 @@ $format = $week->getFormat();
 $pools = $week->pools()
 	->orderBy('pool_num', 'ASC')
 	->get();
+
+// The Money Round's pools come from the knock-out week's standing
+// (MoneyRoundPools, docs/week-formats.md "Money Round pools").
+$knockout = MoneyRoundPools::knockoutWeekFor($week);
+$knockout_done = $knockout
+	&& $knockout->games()->exists()
+	&& !$knockout->games()->where('correct_option', '=', '0')->exists();
 
 $players = $week->season->getPlayers();
 $any_players_unpooled = false;
@@ -180,6 +188,16 @@ if (is_post()) {
 
 			Alert::success("Auto distributed players.");
 		}
+		if (post('action') == 'fill-from-knockout') {
+			if (!$knockout) {
+				throw new Exception("This week is not the Money Round after a knock-out week.");
+			}
+			if (!$knockout_done) {
+				throw new Exception("Week " . $knockout->week_num . " still has undecided games.");
+			}
+			PoolsUsersLink::where('week_id', '=', $week->id)->delete();
+			Alert::success(ucfirst(MoneyRoundPools::fill($knockout, $week)) . '.');
+		}
 		if (post('action') == 'sync-pools') {
 			if (!$week->getFormat()) {
 				throw new Exception("This week has no format, so it has no pools.");
@@ -261,6 +279,29 @@ ob_start();
 					</div>
 				</div>
 			</form>
+			<?php if ($knockout): ?>
+				<form action="" method="post">
+					<input type="hidden" name="action" value="fill-from-knockout">
+					<div class="card mb-3">
+						<h4 class="card-header">Money Round</h4>
+						<div class="card-body">
+							<p>
+								Pool 1 gets the top <?=$knockout->getNumAdvancing()?> of
+								<a href="<?=$page->link('season/week/results.php?id=' . $knockout->id)?>">week <?=$knockout->week_num?></a>
+								(<?=h($knockout->getName())?>), pool 2 everyone else.
+								The pools fill themselves once every game of week <?=$knockout->week_num?> is decided,
+								unless a player is already in a pool here.
+							</p>
+							<?php if ($knockout_done): ?>
+								<button type="submit" class="btn btn-outline-primary">Refill from week <?=$knockout->week_num?>'s standing</button>
+								<div class="form-text">Replaces every player's pool below.</div>
+							<?php else: ?>
+								<p class="mb-0 text-muted">Week <?=$knockout->week_num?> still has undecided games.</p>
+							<?php endif; ?>
+						</div>
+					</div>
+				</form>
+			<?php endif; ?>
 		</div>
 		<div class="col-md-6">
 			<form action="" method="post">
