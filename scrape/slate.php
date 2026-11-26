@@ -473,7 +473,13 @@ foreach (Game::getLeagues() as $league) {
 	$boards[$league] = load_board($league, $teams, $ranks, $fpi, $allow_early);
 }
 
-$week = Week::find($week_id);
+// The week only labels the SQL's header comment; with the local MySQL down the SQL is still right.
+try {
+	$week = Week::find($week_id);
+}
+catch (\Exception $e) {
+	$week = null;
+}
 $week_label = $week
 	? 'week #' . $week->id . ' (season ' . $week->football_season_id . ' week ' . $week->week_num . ', picks due ' . $week->picks_due_date . ')'
 	: 'week #' . $week_id . ' (not in the local database; the id is used as given)';

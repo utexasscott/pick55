@@ -15,6 +15,11 @@ The pool's rules, from the owner (2026-09-25) and measured against seasons 17–
 
 **Never before Saturday**, except Thanksgiving week, when the Thursday and Friday games are fair game. `slate.php` marks Thursday/Friday games ineligible and detects the Thanksgiving window itself.
 
+**Thanksgiving week** (owner, 2026-11-25):
+- The week usually starts on Thursday, with 2 or 3 NFL games and maybe one NCAA game on Thanksgiving Day. The 2012–2023 Thanksgiving weeks had 2–3 NFL and 0–2 NCAA games that Thursday, plus Friday games. 2024 and 2025 had no Thanksgiving week in the pool.
+- Picks lock for the whole week at the first kickoff (`Week::canPick()` against `getFirstGameAt()`), so the earliest game chosen is everyone's deadline.
+- In 2026 the slate was made on the Wednesday night, and the owner started the week at the Friday-night Texas game. Nothing earlier went in, so the three Thursday NFL games (the board's No. 1 and No. 3 among them), the Friday-afternoon NFL game, and Friday's 11:00 and 2:30 college games were all left out.
+
 **NFL, always:**
 - Every Monday night game is in (one line each; if there are two MNF games both are in).
 - The Sunday night game is in (it is usually the biggest game anyway).
@@ -64,8 +69,10 @@ Everything below is PowerShell with absolute paths (CLAUDE.md). Nothing writes t
 2. **Scrape fresh, locally.** Lines move; do not pick from a stale file. This writes `scrape/raw/vegas-insider/<league>/<stamp>.json` on this machine:
 
    ```powershell
-   php C:\wamp\www\pick55\scrape\run.php --force
+   C:\php\php7.4.33\php.exe C:\wamp\www\pick55\scrape\run.php --force
    ```
+
+   Call PHP 7.4 by its full path in every step. Since 2026-11 the `php` on PATH is PHP 8.5, and its deprecation notices from `vendor/` print to stdout, which would put them inside the SQL file in step 8. `run.php` needs the local MySQL. When WampServer is not running, run `scrape\get-raw.php nfl`, then `scrape\get-raw.php ncaa`, then `scrape\parse-raw.php` instead. `slate.php board` and `slate.php sql` both work without the local database (`sql` since 2026-11-25; its header then says the week is "not in the local database", and the rows are unaffected).
 
 3. **Dump production's teams** so ids and slugs match what the rows will reference (the local database can lag production's team edits):
 
@@ -94,7 +101,7 @@ Everything below is PowerShell with absolute paths (CLAUDE.md). Nothing writes t
 6. **Print the board.**
 
    ```powershell
-   php C:\wamp\www\pick55\scrape\slate.php board --rankings=C:\Users\utexa\AppData\Local\Temp\pick55-rankings.json --fpi=C:\Users\utexa\AppData\Local\Temp\pick55-fpi.json --teams=C:\Users\utexa\AppData\Local\Temp\pick55-teams.tsv
+   C:\php\php7.4.33\php.exe C:\wamp\www\pick55\scrape\slate.php board --rankings=C:\Users\utexa\AppData\Local\Temp\pick55-rankings.json --fpi=C:\Users\utexa\AppData\Local\Temp\pick55-fpi.json --teams=C:\Users\utexa\AppData\Local\Temp\pick55-teams.tsv
    ```
 
    Per league it lists every scraped game with kickoff (Central), slot, key (`away@home` slugs), AP rank (`#4`) and FPI rank (`(F13)`) per team, spread (against the away team, negative = away favored), total, and why a game is ineligible (before Saturday, no team row, started, nobody ranked, spread ≥ 14). Then the eligible games sorted by the big-game score (NFL: FPI-rank sum and spread closeness, SNF/MNF bonus; NCAA: both AP-ranked beats one, then lower AP sum, closer spread, FPI as tiebreak) and the count of eligible games per slot. The score orders the list; it does not pick.
@@ -106,7 +113,7 @@ Everything below is PowerShell with absolute paths (CLAUDE.md). Nothing writes t
 8. **Generate and check the SQL.**
 
    ```powershell
-   php C:\wamp\www\pick55\scrape\slate.php sql --week=230 --teams=C:\Users\utexa\AppData\Local\Temp\pick55-teams.tsv --rankings=C:\Users\utexa\AppData\Local\Temp\pick55-rankings.json --fpi=C:\Users\utexa\AppData\Local\Temp\pick55-fpi.json --slate=C:\Users\utexa\AppData\Local\Temp\pick55-slate.txt | Out-File -Encoding utf8 C:\Users\utexa\AppData\Local\Temp\pick55-slate.sql
+   C:\php\php7.4.33\php.exe C:\wamp\www\pick55\scrape\slate.php sql --week=230 --teams=C:\Users\utexa\AppData\Local\Temp\pick55-teams.tsv --rankings=C:\Users\utexa\AppData\Local\Temp\pick55-rankings.json --fpi=C:\Users\utexa\AppData\Local\Temp\pick55-fpi.json --slate=C:\Users\utexa\AppData\Local\Temp\pick55-slate.txt | Out-File -Encoding utf8 C:\Users\utexa\AppData\Local\Temp\pick55-slate.sql
    ```
 
    Warnings on stderr (exit 3) name any rule the slate breaks: wrong 4+3 shape, an uncovered NFL or NCAA slot, a Monday game left out, a pre-Saturday game, an NCAA game with nobody ranked or a 14+ spread, or a double (that one is informational). Fix the slate and rerun until the only warning is a deliberate double. Then check every kickoff against ESPN's scoreboard API (URLs in the calibration record). VegasInsider's UTC kickoffs were an hour late for the games after the fall DST change (2026 week 8; [docs/odds-scraper.md](../../../docs/odds-scraper.md), "Parser rules"). Correct any wrong `time` in the SQL file by hand, and tell the owner which times were changed. Compare the lines with ESPN's too. If they disagree on the favorite, or by more than a point on a game getting a spread, dump every sportsbook column of the raw VegasInsider HTML. The Consensus column has matched DraftKings on every row, so one bad DraftKings number becomes the scrape's line (2026 week 10). Use the line most books agree on, correct it in the SQL by hand, and tell the owner. The SQL is one `INSERT` with the exact fields `bulk-games.php` writes (`title` "Away Name @ Home Name", options `Bengals (-3.5)` / `Steelers (+3.5)` for NFL, `Texas (-4.5)` / `Tennessee (+4.5)` for NCAA, `OVER (54.5)` / `UNDER (54.5)` for totals, `correct_option` '0') plus a verification `SELECT`.
