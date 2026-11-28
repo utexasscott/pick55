@@ -40,6 +40,7 @@ A week's rules live on its format: `football_weeks.football_week_format_id` → 
 | name / long description of a week | `Week::getName()`, `Week::getDescriptionLong()` |
 | number of pools the format wants | `Week::getNumPools()`; `Week::setNumPools()` creates or removes the `football_pools` rows to match |
 | paying places and point threshold for the results page | `Week::getNumWinners($pool_num)`, `Week::getMinScoreThreshold($pool_num)`; `$pool_num` is the selected pool's `pool_num`, null for the overall view. With a pool selected the pool rows decide (finals: 15 places in pool 1, 4 in pool 2); otherwise the overall rows do |
+| the paying place ranges of a view, one per bounded payout row (the results pages' probability columns) | `Week::getPlaceGroups($pool_num)` → `[['min' => 10, 'max' => 12, 'label' => '10th-12th'], …]` (see [results-cache.md](results-cache.md), "Probability columns") |
 | playoff week? | `Week::isPlayoffs()`; `season/standings.php` joins the format for the same test in SQL |
 | money per player for a standing (current or hypothetical) | `Pick55\WeekPayouts::tables()` / `assign()` / `assignAll()`; the results page's `payout` / `expected_payout` come from these (see [results-cache.md](results-cache.md), "Money") |
 | recording a finished week's winners | `Pick55\WeekPayouts::syncWinners($week, $amounts, $last_game_at)`, called by the results page once every game is decided; `football_week_winners` is no longer typed in by the admin (owner, 2026-09-25) |

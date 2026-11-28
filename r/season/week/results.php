@@ -476,16 +476,20 @@ if ($show_probabilities) {
 				return $pct($s['either_threshold_pct']);
 			}];
 		}
-		if (!$threshold && $num_winners < 10) {
-			foreach (range(1, $num_winners) as $place) {
-				$prob_cols[] = [Fmt::ordinal($place) . ' %', 'Chance of finishing ' . Fmt::ordinal($place), function ($s) use ($pct, $place) {
-					return $pct($s['prediction_ranks_pct']['r' . $place]);
-				}];
-			}
+		// One column per paying place range of the view (1st ... 9th,
+		// 10th-12th for the 2026 Finalists pool), then Top N unless it would
+		// repeat the only range (owner, 2026-11-28).
+		$place_groups = $threshold ? [] : $week->getPlaceGroups($selected_pool_num);
+		foreach ($place_groups as $group) {
+			$prob_cols[] = [$group['label'] . ' %', 'Chance of finishing ' . $group['label'], function ($s) use ($pct, $group) {
+				return $pct(WeekResults::placesPct($s, $group['min'], $group['max']));
+			}];
 		}
-		$prob_cols[] = ['Top ' . $num_winners . ' %', 'Chance of a top ' . $num_winners . ' finish', function ($s) use ($pct) {
-			return $pct(array_sum($s['prediction_ranks_pct']));
-		}];
+		if (!(sizeof($place_groups) == 1 && $place_groups[0]['min'] == 1 && $place_groups[0]['max'] == $num_winners)) {
+			$prob_cols[] = ['Top ' . $num_winners . ' %', 'Chance of a top ' . $num_winners . ' finish', function ($s) use ($pct) {
+				return $pct(array_sum($s['prediction_ranks_pct']));
+			}];
+		}
 	}
 	if ($threshold && !$num_advancing) {
 		$prob_cols[] = ["\u{2265}" . $threshold . ' %', 'Chance of scoring at least ' . $threshold, function ($s) use ($pct) {

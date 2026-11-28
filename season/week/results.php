@@ -126,6 +126,11 @@ if ($selected_pool_id) {
 }
 $num_winners = $week->getNumWinners($selected_pool_num);
 $threshold = $week->getMinScoreThreshold($selected_pool_num);
+// One probability column per paying place range of the view (1st ... 9th,
+// 10th-12th for the 2026 Finalists pool), then Top N (owner, 2026-11-28).
+// Top N is left out when it would repeat the only range.
+$place_groups = $threshold ? [] : $week->getPlaceGroups($selected_pool_num);
+$show_top_column = !(sizeof($place_groups) == 1 && $place_groups[0]['min'] == 1 && $place_groups[0]['max'] == $num_winners);
 
 // Scores, ranks, win probabilities and payouts: computed once per change to
 // the week's games/bets/format and cached (see docs/results-cache.md). The
@@ -463,14 +468,12 @@ ob_start();
 								<?php if ($threshold): ?>
 									<th class="text-end" data-sort="float" data-sort-default="desc">Top <?=$num_winners?> or ≥<?=$threshold?></th>
 								<?php endif; ?>
-								<?php if (!$threshold): ?>
-									<?php if ($num_winners < 10): ?>
-										<?php foreach (range(1, $num_winners) as $rank): ?>
-											<th class="text-end" data-sort="float" data-sort-default="desc"><?=ordinal($rank)?></th>
-										<?php endforeach; ?>
-									<?php endif; ?>
+								<?php foreach ($place_groups as $group): ?>
+									<th class="text-end text-nowrap" data-sort="float" data-sort-default="desc" title="Chance of finishing <?=$group['label']?>"><?=$group['label']?></th>
+								<?php endforeach; ?>
+								<?php if ($show_top_column): ?>
+									<th class="text-end" data-sort="float" data-sort-default="desc">Top <?=$num_winners?></th>
 								<?php endif; ?>
-								<th class="text-end" data-sort="float" data-sort-default="desc">Top <?=$num_winners?></th>
 							<?php endif; ?>
 							<?php if ($threshold): ?>
 								<th class="text-end" data-sort="float" data-sort-default="desc">≥<?=$threshold?></th>
@@ -510,15 +513,11 @@ ob_start();
 										<?php if ($val > 0) printf("%01.1f", $val); ?>
 									</td>
 								<?php else: ?>
-									<?php foreach (range(1, $num_winners) as $rank): ?>
-										<?php $val = round($stats['prediction_ranks_pct']['r' . $rank], 1); ?>
-										<?php if ($num_winners < 10): ?>
-											<?php if (!$threshold): ?>
-												<td class="text-end col_placepct" data-sort-value="<?=$val?>">
-													<?php if ($val > 0) printf("%01.1f", $val); ?>
-												</td>
-											<?php endif; ?>
-										<?php endif; ?>
+									<?php foreach ($place_groups as $group): ?>
+										<?php $val = round(WeekResults::placesPct($stats, $group['min'], $group['max']), 1); ?>
+										<td class="text-end col_placepct" data-sort-value="<?=$val?>">
+											<?php if ($val > 0) printf("%01.1f", $val); ?>
+										</td>
 									<?php endforeach; ?>
 									<?php if ($threshold): ?>
 										<?php $val = round($stats['either_threshold_pct'], 1); ?>
@@ -526,10 +525,12 @@ ob_start();
 											<?php if ($val > 0) printf("%01.1f", $val); ?>
 										</td>
 									<?php endif; ?>
-									<?php $top_val = round(array_sum($stats['prediction_ranks_pct']), 1); ?>
-									<td class="text-end col_toppct" data-sort-value="<?=$top_val?>">
-										<?php if ($top_val > 0) printf("%01.1f", $top_val); ?>
-									</td>
+									<?php if ($show_top_column): ?>
+										<?php $top_val = round(array_sum($stats['prediction_ranks_pct']), 1); ?>
+										<td class="text-end col_toppct" data-sort-value="<?=$top_val?>">
+											<?php if ($top_val > 0) printf("%01.1f", $top_val); ?>
+										</td>
+									<?php endif; ?>
 								<?php endif; ?>
 								<?php if ($threshold): ?>
 									<?php $val = round($stats['prediction_gte_threshold_pct'], 1); ?>

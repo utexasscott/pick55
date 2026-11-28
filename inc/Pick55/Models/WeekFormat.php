@@ -120,6 +120,36 @@ class WeekFormat extends BaseModel
 	}
 
 	/**
+	 * The paying place ranges of one view, one per payout row that names its
+	 * places, in place order: 1st, 2nd, ... 9th, 10th-12th for the 2026
+	 * Finalists pool. The results pages show one probability column per range
+	 * (owner, 2026-11-28). Open-ended and points-only rows are left out.
+	 *
+	 * @param int|null $pool_num
+	 * @return array list of ['min' => int, 'max' => int, 'label' => '1st' | '10th-12th']
+	 */
+	public function getPlaceGroups($pool_num = null)
+	{
+		$groups = [];
+		foreach ($this->getPayoutsForView($pool_num) as $p) {
+			if (!(int) $p->min_place || $p->max_place === null) {
+				continue;
+			}
+			$min = (int) $p->min_place;
+			$max = max($min, (int) $p->max_place);
+			$groups[$min . '-' . $max] = [
+				'min' => $min,
+				'max' => $max,
+				'label' => $min == $max ? ordinal($min) : ordinal($min) . '-' . ordinal($max),
+			];
+		}
+		usort($groups, function ($a, $b) {
+			return $a['min'] == $b['min'] ? $a['max'] - $b['max'] : $a['min'] - $b['min'];
+		});
+		return $groups;
+	}
+
+	/**
 	 * The lowest point threshold that pays in the given view, 0 if none
 	 * (replaces football_weeks.min_score_threshold).
 	 *

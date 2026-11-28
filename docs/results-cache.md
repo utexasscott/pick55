@@ -7,7 +7,7 @@
 For one week and one set of players (every season player, or the members of one pool when a pool is selected), the page shows:
 
 - each player's points, correct count and competition rank from the decided games (`football_games.correct_option` is `1` or `2`);
-- for every still-undecided game, the "what if" enumeration: every one of the 2^n possible outcomes is scored and ranked, and each player's share of outcomes that leave them in 1st .. N place (and, when the format has a point threshold, at or above it) is shown as a percentage. N and the threshold come from the week's format via `Week::getNumWinners($pool_num)` / `Week::getMinScoreThreshold($pool_num)`, where `$pool_num` is the selected pool's `pool_num` (null for the overall view), so a format whose pool rows differ from its overall rows gives different columns per pool;
+- for every still-undecided game, the "what if" enumeration: every one of the 2^n possible outcomes is scored and ranked, and each player's share of outcomes that leave them in 1st .. N place (and, when the format has a point threshold, at or above it) is shown as a percentage. N and the threshold come from the week's format via `Week::getNumWinners($pool_num)` / `Week::getMinScoreThreshold($pool_num)`, where `$pool_num` is the selected pool's `pool_num` (null for the overall view), so a format whose pool rows differ from its overall rows gives different columns per pool. Which columns: see "Probability columns" below;
 - the per-game cells listing who picked which side at which multiplier;
 - money (added 2026-09-25): what the format pays each player on the current standing, the **expected winnings** (the mean payout over every outcome of the undecided games, shown as an `Exp $` column on desktop widths while games remain), and the **Expected Winnings chart** (each of the top five finishers' and the viewer's expected winnings after each kickoff slot). See "Money" below.
 
@@ -42,6 +42,25 @@ Key format: `results-<week_id>-<fingerprint16>-<variant md5>`, where the variant
 A per-week file lock (`results-<week_id>-lock.lock`, through `Cache::withLock()`) makes concurrent misses wait for one computation instead of all computing at once.
 
 Since 2026-09-26 both results pages call `Week::randomizeRemainingPicks()` before `WeekResults::get()` ([auto-picks.md](auto-picks.md)): the first request after the first kickoff fills every missing pick, and the changed bets give that same request a new fingerprint, so the first entry ever computed for a live week is already of complete picks.
+
+## Probability columns: one per payout range (2026-11-28)
+
+Both results pages pick their probability columns by the same rules, first match wins:
+
+1. **Knock-out week:** "Adv %" only (next section).
+2. **One paying place, or the All Players tab of a pooled week:** "1st" only.
+3. **The view pays by points too** (a threshold row): "Top N or ≥T", "Top N", "≥T", "1st", unchanged since before the formats.
+4. **Otherwise:** one column per payout row of the view, in place order. The 2026 Finals give 1st … 9th and 10th-12th for the Finalists pool, and 1st … 6th for the Consolation pool. Then "Top N", unless the view's only row already covers 1st to Nth.
+
+The owner asked for rule 4 on 2026-11-28. Before that, a view showed one column per place only when it paid fewer than 10 places, and otherwise only "Top N". The Finalists pool pays 12 places, so it showed only "Top 12".
+
+- The ranges come from `Week::getPlaceGroups($pool_num)` (`WeekFormat::getPlaceGroups()`). These are the bounded rows of `getPayoutsForView()`; open-ended and points-only rows are left out. Labels follow the payout table's spelling ("10th-12th").
+- A range's figure is `WeekResults::placesPct($stats, $min, $max)`, the sum of the player's `prediction_ranks_pct` over those places. Competition ranks apply, so a tie group counts at the place it starts on, as in the single-place columns. A tie spanning 9th and 10th therefore counts under 9th.
+- Nothing new is computed or cached; `compute()` already counted every place up to N. The fingerprint version stays `v4`.
+- Checked 2026-11-28 against production's week 221 picks, pools and payout rows copied into the local database (50 players, 13 games undecided). Both pages were rendered by a CLI harness under PHP 7.4.
+  - The Finalists view showed 1st … 9th, 10th-12th and Top 12; the Consolation view showed 1st … 6th and Top 6.
+  - Over the 25 players, each single place summed to 100% ± 0.4, 10th-12th to 300.3% and Top 12 to 1200.5%.
+  - The classic and `r/` figures matched cell for cell. The All Players tab still showed only 1st.
 
 ## Adv %: the knock-out week (2026-11-21)
 

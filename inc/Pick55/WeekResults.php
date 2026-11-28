@@ -444,6 +444,29 @@ class WeekResults
 	}
 
 	/**
+	 * A player's chance, in percent, of finishing in places $min..$max over
+	 * every outcome of the undecided games: the sum of their
+	 * prediction_ranks_pct for those places (competition rank, so a tie group
+	 * counts at the place it starts on). Places beyond the view's paying
+	 * places count as 0.
+	 *
+	 * @param array $stats  one stats_by_user_id entry
+	 * @param int $min
+	 * @param int $max
+	 * @return float
+	 */
+	public static function placesPct(array $stats, $min, $max)
+	{
+		$pct = 0.0;
+		for ($place = (int) $min; $place <= (int) $max; $place++) {
+			if (isset($stats['prediction_ranks_pct']['r' . $place])) {
+				$pct += $stats['prediction_ranks_pct']['r' . $place];
+			}
+		}
+		return $pct;
+	}
+
+	/**
 	 * @param array $stats
 	 * @return int  the integer sort key of one player's standing
 	 */

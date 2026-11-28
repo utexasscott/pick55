@@ -149,6 +149,19 @@ class Week extends BaseModel
 	}
 
 	/**
+	 * The format's paying place ranges for one view (WeekFormat::getPlaceGroups),
+	 * 1st alone when no format is assigned.
+	 *
+	 * @param int|null $pool_num
+	 * @return array list of ['min' => int, 'max' => int, 'label' => string]
+	 */
+	public function getPlaceGroups($pool_num = null)
+	{
+		$format = $this->getFormat();
+		return $format ? $format->getPlaceGroups($pool_num) : [['min' => 1, 'max' => 1, 'label' => ordinal(1)]];
+	}
+
+	/**
 	 * Replaces football_weeks.min_score_threshold.
 	 *
 	 * @param int|null $pool_num
